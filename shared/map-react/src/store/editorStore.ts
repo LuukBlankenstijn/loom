@@ -248,9 +248,27 @@ export function createEditorStore() {
     rotateSelection: () =>
       set((s) => {
         const m = new Map(s.elements);
+        const selectedElements = Array.from(s.selected).flatMap((id) => m.get(id) ?? []);
+        if (selectedElements.length === 0) return { elements: m };
+
+        const xs = selectedElements.map((el) => el.position.x);
+        const ys = selectedElements.map((el) => el.position.y);
+        const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
+        const center = { x: centerX, y: centerY };
+
         for (const id of s.selected) {
           const el = m.get(id);
-          if (el) m.set(id, rotateElement(el));
+          if (!el) continue;
+
+          const dx = el.position.x - center.x;
+          const dy = el.position.y - center.y;
+          const rotatedPos = {
+            x: center.x - dy,
+            y: center.y + dx,
+          };
+
+          m.set(id, { ...el, position: rotatedPos, rotation: rotateCw(el.rotation) });
         }
         return { elements: m };
       }),
